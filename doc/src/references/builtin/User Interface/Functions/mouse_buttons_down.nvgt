@@ -1,0 +1,23 @@
+/**
+	Returns a handle to an array of mouse buttons that are held down.
+	int[]@ mouse_buttons_down();
+	## Returns:
+	int[]@: a handle to an array containing the mouse buttons that are held down.
+	## Remarks:
+	This is the mouse equivalent of keys_down(). Buttons are numbered like in mouse_down(): 1 is the left button, 2 the middle button, 3 the right button, and 4 and 5 are the extra side buttons.
+*/
+
+// Example:
+void main() {
+	show_window("Example");
+	int last_count = 0;
+	while (true) {
+		wait(5);
+		int[]@ buttons = mouse_buttons_down();
+		if (buttons.length() != last_count) {
+			last_count = buttons.length();
+			screen_reader_output(last_count + " mouse buttons held down.");
+		}
+		if (key_pressed(KEY_ESCAPE)) exit();
+	}
+}

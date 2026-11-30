@@ -1,0 +1,21 @@
+/**
+	Returns a handle to an array of mouse buttons that were just released.
+	int[]@ mouse_buttons_released();
+	## Returns:
+	int[]@: a handle to an array containing the mouse buttons that were just released.
+	## Remarks:
+	This is the mouse equivalent of keys_released(). Buttons are numbered like in mouse_released(): 1 is the left button, 2 the middle button, 3 the right button, and 4 and 5 are the extra side buttons.
+	Like mouse_released(), calling this function consumes the releases it returns.
+*/
+
+// Example:
+void main() {
+	show_window("Example");
+	while (true) {
+		wait(5);
+		int[]@ buttons = mouse_buttons_released();
+		for (uint i = 0; i < buttons.length(); i++)
+			screen_reader_output("You just released mouse button " + buttons[i] + "!");
+		if (key_pressed(KEY_ESCAPE)) exit();
+	}
+}

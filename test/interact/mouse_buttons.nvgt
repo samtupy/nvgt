@@ -1,0 +1,22 @@
+// Click, hold and release mouse buttons in the window. Escape exits.
+void main() {
+	show_window("mouse_buttons test");
+	string last_down;
+	while (!key_pressed(KEY_ESCAPE)) {
+		wait(5);
+		int[]@ pressed = mouse_buttons_pressed();
+		if (pressed.length() > 0) screen_reader_output("pressed " + join(pressed), true);
+		int[]@ released = mouse_buttons_released();
+		if (released.length() > 0) screen_reader_output("released " + join(released), true);
+		string down = join(mouse_buttons_down());
+		if (down != last_down) {
+			last_down = down;
+			screen_reader_output(down.empty() ? "none down" : "down " + down, false);
+		}
+	}
+}
+string join(int[]@ buttons) {
+	string r;
+	for (uint i = 0; i < buttons.length(); i++) r += (i > 0 ? ", " : "") + buttons[i];
+	return r;
+}
