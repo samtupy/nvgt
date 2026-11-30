@@ -6,7 +6,7 @@
 
 #include "speech.nvgt"
 
-key_code[] keys;
+int[]@ keys;
 bool escape_was_pressed = false;
 
 void main() {
@@ -14,13 +14,13 @@ void main() {
 
 	while (!escape_was_pressed) {
 		wait(5);
-		keys = keys_pressed();
+		@keys = keys_pressed();
 
 		if (keys.length() > 0) {
 			for (uint k = 0; k < keys.length(); k++) {
 				if (keys.find(KEY_ESCAPE) > -1)
 					escape_was_pressed = true;
-				speak(keys[k], false);
+				speak(get_key_name(keys[k]) + " " + keys[k], false);
 			}
 		}
 	}
