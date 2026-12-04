@@ -90,6 +90,7 @@ bool sapi5_engine::set_voice(int voice) {
 	return true;
 }
 int sapi5_engine::get_current_voice() { return sb_sapi_get_voice(inst); }
+bool sapi5_engine::refresh() { return sb_sapi_refresh_voices(inst); }
 
 // Thanks Quentin Cosendey (Universal Speech) for this jaws keyboard hook code as well as to male-srdiecko and silak for various improvements and fixes that have taken place since initial implementation.
 bool altPressed = false;
