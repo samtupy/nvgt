@@ -2602,6 +2602,10 @@ void RegisterSoundsystemNodes(asIScriptEngine *engine) {
 	engine->RegisterObjectMethod("audio_freeverb_node", "float get_input_width() const property", asFUNCTION((virtual_call < freeverb_node, &freeverb_node::get_input_width, float >)), asCALL_CDECL_OBJFIRST);
 	engine->RegisterObjectMethod("audio_freeverb_node", "void set_frozen(bool frozen) property", asFUNCTION((virtual_call < freeverb_node, &freeverb_node::set_frozen, void, bool >)), asCALL_CDECL_OBJFIRST);
 	engine->RegisterObjectMethod("audio_freeverb_node", "bool get_frozen() const property", asFUNCTION((virtual_call < freeverb_node, &freeverb_node::get_frozen, bool >)), asCALL_CDECL_OBJFIRST);
+	RegisterSoundsystemAudioNode <stereo_width_node> (engine, "audio_stereo_width_node");
+	engine->RegisterObjectBehaviour("audio_stereo_width_node", asBEHAVE_FACTORY, "audio_stereo_width_node@ n(float width = 1, audio_engine@+ engine = sound_default_engine)", asFUNCTION(stereo_width_node::create), asCALL_CDECL);
+	engine->RegisterObjectMethod("audio_stereo_width_node", "void set_width(float width) property", asFUNCTION((virtual_call < stereo_width_node, &stereo_width_node::set_width, void, float >)), asCALL_CDECL_OBJFIRST);
+	engine->RegisterObjectMethod("audio_stereo_width_node", "float get_width() const property", asFUNCTION((virtual_call < stereo_width_node, &stereo_width_node::get_width, float >)), asCALL_CDECL_OBJFIRST);
 	engine->RegisterObjectBehaviour("reverb3d", asBEHAVE_FACTORY, "reverb3d@ n(audio_node@+ reverb, mixer@+ destination = mixer(), audio_engine@+ engine = sound_default_engine)", asFUNCTION(reverb3d::create), asCALL_CDECL);
 	engine->RegisterObjectMethod("reverb3d", "void set_reverb(audio_node@+ reverb) property", asFUNCTION((virtual_call < reverb3d, &reverb3d::set_reverb, void, audio_node*>)), asCALL_CDECL_OBJFIRST);
 	engine->RegisterObjectMethod("reverb3d", "audio_node@+ get_reverb() const property", asFUNCTION((virtual_call < reverb3d, &reverb3d::get_reverb, audio_node*>)), asCALL_CDECL_OBJFIRST);
