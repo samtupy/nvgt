@@ -13,6 +13,7 @@
 #if !defined(__ANDROID__) && (defined(__linux__) || defined(__unix__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__))
 #include "linux.h"
 #include "tts.h"
+#include <cstdlib>
 #include <memory>
 #include <time.h>
 #include <Poco/File.h>
@@ -20,14 +21,12 @@
 #include <stdexcept>
 using namespace std;
 
-#define spd_get_default_address (*spd_get_default_address)
 #define spd_open2 (*spd_open2)
 #define spd_close (*spd_close)
 #define spd_say (*spd_say)
 #define spd_stop (*spd_stop)
 #define spd_cancel (*spd_cancel)
 #include <speech-dispatcher/libspeechd.h>
-#undef spd_get_default_address
 #undef spd_open2
 #undef spd_close
 #undef spd_say
@@ -45,7 +44,6 @@ static bool load_speechd_library() {
 		} catch (Poco::Exception&) {
 			g_speechd_lib.load("libspeechd.so");
 		}
-		*(void**)&spd_get_default_address = g_speechd_lib.getSymbol("spd_get_default_address");
 		*(void**)&spd_open2 = g_speechd_lib.getSymbol("spd_open2");
 		*(void**)&spd_close = g_speechd_lib.getSymbol("spd_close");
 		*(void**)&spd_say = g_speechd_lib.getSymbol("spd_say");
@@ -60,9 +58,10 @@ static bool load_speechd_library() {
 
 speechd_engine::speechd_engine() : tts_engine_impl("Speech Dispatcher"), connection(nullptr), loaded(false) {
 	if (!load_speechd_library()) return;
-	const auto *addr = spd_get_default_address(nullptr);
-	if (!addr) return;
-	connection = spd_open2("NVGT", nullptr, nullptr, SPD_MODE_THREADED, addr, true, nullptr);
+	// A null address makes spd_open2 use (and free) the default one. Its error pointer must not be null: libspeechd stores a message through it on failure without checking, which crashed whenever Speech Dispatcher couldn't be reached.
+	char* error = nullptr;
+	connection = spd_open2("NVGT", nullptr, nullptr, SPD_MODE_THREADED, nullptr, true, &error);
+	free(error);
 	if (!connection) return;
 	loaded = true;
 }
