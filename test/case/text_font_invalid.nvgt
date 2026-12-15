@@ -1,0 +1,26 @@
+// A font that can't be loaded must fail politely, as documented: false, 0 or null from every method. Measuring and wrapped rendering used to crash the process.
+void test_text_font_invalid() {
+	text_font@ f = get_font("no font has this name 7f3a", 20);
+	assert(@f != null);
+	assert(!f.is_valid, "a font that doesn't exist should not be valid");
+	assert(f.family_name.empty());
+	int w = 1, h = 1, len = 1;
+	assert(!f.get_string_size("hello", w, h));
+	assert(w == 0 and h == 0, "size " + w + "x" + h);
+	w = h = 1;
+	assert(!f.get_string_size_wrapped("hello world", 50, w, h));
+	assert(w == 0 and h == 0, "wrapped size " + w + "x" + h);
+	w = 1;
+	assert(!f.measure_string("hello", 100, w, len));
+	assert(w == 0 and len == 0, "measured " + w + ", " + len);
+	assert(@f.render_text_solid("hello", 255, 255, 255) == null);
+	assert(@f.render_text_blended("hello", 255, 255, 255) == null);
+	assert(@f.render_text_shaded("hello", 255, 255, 255, 0, 0, 0) == null);
+	assert(@f.render_text_lcd("hello", 255, 255, 255, 0, 0, 0) == null);
+	assert(@f.render_text_solid_wrapped("hello world", 50, 255, 255, 255) == null);
+	assert(@f.render_text_blended_wrapped("hello world", 50, 255, 255, 255) == null);
+	assert(@f.render_text_shaded_wrapped("hello world", 50, 255, 255, 255, 0, 0, 0) == null);
+	assert(@f.render_text_lcd_wrapped("hello world", 50, 255, 255, 255, 0, 0, 0) == null);
+	assert(@f.render_glyph_blended(65, 255, 255, 255) == null);
+	assert(@f.get_glyph_image(65) == null);
+}
