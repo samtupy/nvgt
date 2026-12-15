@@ -1,0 +1,25 @@
+// Plays a 440 Hz tone in the left channel and a 660 Hz tone in the right. Space switches between stereo and mono, the arrows change the width in steps, escape exits.
+void main() {
+	show_window("Stereo width");
+	float[] pcm(44100 * 2);
+	for (uint i = 0; i < 44100; i++) {
+		pcm[i * 2] = sin(2 * 3.14159265 * 440 * i / 44100.0) * 0.2;
+		pcm[i * 2 + 1] = sin(2 * 3.14159265 * 660 * i / 44100.0) * 0.2;
+	}
+	sound s;
+	s.load_pcm(pcm, 44100, 2);
+	audio_stereo_width_node width;
+	s.effects_chain.add_node(width);
+	s.play_looped();
+	while (!key_pressed(KEY_ESCAPE)) {
+		if (key_pressed(KEY_SPACE)) width.width = width.width != 0 ? 0 : 1;
+		else if (key_repeating(KEY_UP)) width.width = width.width + 0.25;
+		else if (key_repeating(KEY_DOWN)) width.width = width.width - 0.25;
+		else {
+			wait(5);
+			continue;
+		}
+		screen_reader_speak("width " + width.width, true);
+		wait(5);
+	}
+}

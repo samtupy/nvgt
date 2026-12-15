@@ -1,0 +1,42 @@
+// AI generated tests for audio_stereo_width_node, using an engine without a device so that nothing is played.
+sound@ stereo_width_test_sound(audio_engine@ e) { // A looped sound that is only in the left channel.
+	float[] pcm(4410 * 2);
+	for (uint i = 0; i < pcm.length(); i += 2) pcm[i] = 0.5;
+	sound@ s = e.sound();
+	assert(s.load_pcm(pcm, 44100, 2), "loading the test sound");
+	return s;
+}
+bool stereo_width_close(float a, float b) { return abs(a - b) < 0.001; }
+void test_audio_stereo_width_node() {
+	audio_engine e(AUDIO_ENGINE_NO_DEVICE, 44100, 2);
+	sound@ s = stereo_width_test_sound(e);
+	audio_stereo_width_node w(0, e);
+	assert(w.width == 0 and w.input_bus_count == 1 and w.output_bus_count == 1, "the width is taken from the constructor");
+	assert(s.effects_chain.add_node(w), "adding the node to a sound's effects chain");
+	s.play_looped();
+	float[]@ res = e.read(256);
+	assert(stereo_width_close(res[200], 0.25) and stereo_width_close(res[201], 0.25), "a width of 0 gives each channel the average, got " + res[200] + ", " + res[201]);
+	w.width = 1;
+	assert(w.width == 1, "the width reads back as the one being moved to");
+	@res = e.read(2000); // The engine may already have mixed some audio ahead, so the change can start a little into this block.
+	uint between = 0;
+	for (uint i = 0; i < res.length(); i += 2) {
+		if (res[i] > 0.26 and res[i] < 0.49) between++;
+	}
+	assert(between > 700 and between < 900, "a change of 1 is smoothed over about 20 ms, but " + between + " frames were part way");
+	@res = e.read(256);
+	assert(stereo_width_close(res[200], 0.5) and stereo_width_close(res[201], 0), "a width of 1 leaves the audio unchanged, got " + res[200] + ", " + res[201]);
+	w.width = -1;
+	e.read(2000);
+	@res = e.read(256);
+	assert(stereo_width_close(res[200], 0) and stereo_width_close(res[201], 0.5), "a width of -1 swaps the channels, got " + res[200] + ", " + res[201]);
+	w.width = 0.5;
+	e.read(2000);
+	@res = e.read(256);
+	assert(stereo_width_close(res[200], 0.375) and stereo_width_close(res[201], 0.125), "a width of 0.5 narrows the image halfway, got " + res[200] + ", " + res[201]);
+}
+void test_audio_stereo_width_node_default() {
+	audio_engine e(AUDIO_ENGINE_NO_DEVICE, 44100, 2);
+	audio_stereo_width_node w(engine: e);
+	assert(w.width == 1, "the default width leaves audio unchanged");
+}

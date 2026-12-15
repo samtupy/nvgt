@@ -11,6 +11,8 @@
  * 3. This notice may not be removed or altered from any source distribution.
 */
 
+#include <atomic>
+#include <cmath>
 #include <exception>
 #include <memory>
 #include <unordered_set>
@@ -466,6 +468,35 @@ class freeverb_node_impl : public audio_node_impl, public virtual freeverb_node 
 	bool get_frozen() const override { return rn? verblib_get_mode(&rn->reverb) >= 0.5 : false; }
 };
 freeverb_node* freeverb_node::create(audio_engine* e) { return new freeverb_node_impl(e); }
+
+class stereo_width_node_impl : public effect_node_impl, public virtual stereo_width_node {
+	atomic<float> target_width; // Set from the script thread, read on the audio thread.
+	float current_width; // Only touched on the audio thread, moves toward target_width so that a change doesn't click.
+	float ramp_step; // How far current_width may move per frame, so that a change of 1 takes 20 ms.
+public:
+	stereo_width_node_impl(float width, audio_engine* e) : effect_node_impl(e ? e : g_audio_engine, 0, 0, 1, 1, 0), target_width(isfinite(width) ? width : 1.0f), current_width(target_width), ramp_step(1.0f / (get_engine()->get_sample_rate() * 0.02f)) {}
+	~stereo_width_node_impl() { destroy_node(); }
+	void process(const float** frames_in, unsigned int* frame_count_in, float** frames_out, unsigned int* frame_count_out) override {
+		const unsigned int frames = min(*frame_count_in, *frame_count_out), channels = get_engine()->get_channels();
+		const float* in = frames_in[0];
+		float* out = frames_out[0];
+		const float target = target_width.load(memory_order_relaxed);
+		if (channels < 2 || (current_width == 1.0f && target == 1.0f)) {
+			ma_copy_pcm_frames(out, in, frames, ma_format_f32, channels);
+			return;
+		}
+		for (unsigned int f = 0; f < frames; f++) {
+			if (current_width != target) current_width = current_width < target ? min(current_width + ramp_step, target) : max(current_width - ramp_step, target);
+			float mid = 0.0f;
+			for (unsigned int c = 0; c < channels; c++) mid += in[f * channels + c];
+			mid /= channels;
+			for (unsigned int c = 0; c < channels; c++) out[f * channels + c] = mid + (in[f * channels + c] - mid) * current_width;
+		}
+	}
+	void set_width(float width) override { if (isfinite(width)) target_width.store(width, memory_order_relaxed); }
+	float get_width() const override { return target_width.load(memory_order_relaxed); }
+};
+stereo_width_node* stereo_width_node::create(float width, audio_engine* e) { return new stereo_width_node_impl(width, e); }
 
 class reverb3d_impl : public passthrough_node_impl, public virtual reverb3d {
 	audio_node* reverb;

@@ -1,0 +1,30 @@
+/**
+	Makes the stereo image of audio narrower or wider, all the way down to mono.
+	audio_stereo_width_node(float width = 1, audio_engine@ engine = sound_default_engine);
+	## Arguments:
+		* float width = 1: the starting width, see the `width` property.
+		* audio_engine@ engine = sound_default_engine: the engine to create the node in.
+	## Remarks:
+		This is an audio_node with one input and one output bus, and has all of the methods and properties of audio_node as well as the ones listed here.
+		Each channel is moved toward or away from the average of all the channels. At a width of 0 every channel is that average, so the audio is mono, at 1 it is unchanged, and above 1 the difference between the channels is made larger.
+		A common use is a sound that should be heard in stereo in some situations and in mono in others, such as an object that plays in stereo while the player holds it and in mono once it is put down in the world. Put the node in the sound's effects chain and change the width, rather than keeping a stereo and a mono copy of the sound in step.
+		Changes to the width are smoothed over a few milliseconds, so they don't click.
+*/
+
+// Example:
+void main() {
+	show_window("Stereo width");
+	sound s;
+	s.load("C:/Windows/media/Ring05.wav");
+	audio_stereo_width_node width;
+	s.effects_chain.add_node(width);
+	s.play_looped();
+	screen_reader_speak("Press space to switch between stereo and mono, escape to exit.", true);
+	while (!key_pressed(KEY_ESCAPE)) {
+		if (key_pressed(KEY_SPACE)) {
+			width.width = width.width > 0 ? 0 : 1;
+			screen_reader_speak(width.width > 0 ? "stereo" : "mono", true);
+		}
+		wait(5);
+	}
+}

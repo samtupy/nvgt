@@ -240,6 +240,13 @@ class freeverb_node : public virtual audio_node {
 	virtual bool get_frozen() const = 0;
 	static freeverb_node* create(audio_engine* engine);
 };
+// Narrows or widens the stereo image by moving each channel toward or away from the average of all channels: 0 is mono, 1 leaves the audio unchanged.
+class stereo_width_node : public virtual audio_node {
+	public:
+	virtual void set_width(float width) = 0;
+	virtual float get_width() const = 0;
+	static stereo_width_node* create(float width, audio_engine* engine);
+};
 struct audio_spatialization_parameters;
 class reverb3d;
 // Lets a subsystem such as sound_environment supply the node through which each source is sent to a reverb3d, for reverbs that need to process every source individually. The handler is owned by the reverb3d it is created with.
