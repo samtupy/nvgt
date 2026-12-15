@@ -133,24 +133,24 @@ return sbz_sapi_refresh_voices(sapi);
 }
 int sb_sapi_count_voices(sb_sapi* sapi)
 {
-if(!sb_sapi_refresh_voices(sapi)) return 0;
+if(!sbz_sapi_is_init(sapi)) return 0;
 return sapi->voice_count;
 }
 char* sb_sapi_get_voice_name(sb_sapi* sapi, int id)
 {
-if(!sb_sapi_refresh_voices(sapi)) return NULL;
+if(!sbz_sapi_is_init(sapi)) return NULL;
 if((id<0)||(id>=sapi->voice_count)) return NULL;
 return sapi->voices[id].name;
 }
 char* sb_sapi_get_voice_language(sb_sapi* sapi, int id)
 {
-if(!sb_sapi_refresh_voices(sapi)) return NULL;
+if(!sbz_sapi_is_init(sapi)) return NULL;
 if((id<0)||(id>=sapi->voice_count)) return NULL;
 return sapi->voices[id].language;
 }
 int sb_sapi_set_voice(sb_sapi* sapi, int id)
 {
-if(!sb_sapi_refresh_voices(sapi)) return 0;
+if(!sbz_sapi_is_init(sapi)) return 0;
 if((id<0)||(id>=sapi->voice_count)) return 0;
 HRESULT hr= sapi->voice->lpVtbl->SetVoice(sapi->voice, sapi->voices[id].token);
 if(FAILED(hr)) return 0;
@@ -163,7 +163,7 @@ return 1;
 }
 int sb_sapi_get_voice(sb_sapi* sapi)
 {
-if(!sb_sapi_refresh_voices(sapi)) return -1;
+if(!sbz_sapi_is_init(sapi)) return -1;
 ISpObjectToken* current=NULL;
 if(FAILED(sapi->voice->lpVtbl->GetVoice(sapi->voice, &current))) return -1;
 for(int x=0; x<sapi->voice_count; x++)

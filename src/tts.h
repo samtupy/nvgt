@@ -67,6 +67,7 @@ public:
 	virtual bool set_voice(int voice) = 0;
 	virtual int get_current_voice() = 0;
 	virtual std::string get_engine_name() = 0;
+	virtual bool refresh() = 0; // Re-query the engine's voice list. Voice indices only change when this is called.
 };
 
 class tts_engine_impl : public tts_engine {
@@ -76,6 +77,7 @@ public:
 	tts_engine_impl(const std::string &name) : engine_name(name) {}
 	virtual ~tts_engine_impl() = default;
 	virtual bool is_available() override { return true; }
+	virtual bool refresh() override { return true; }
 	virtual tts_pcm_generation_state get_pcm_generation_state() override { return PCM_UNSUPPORTED; }
 	virtual bool speak(const std::string &text, bool interrupt = false, bool blocking = false) override { return false; }
 	virtual tts_audio_data* speak_to_pcm(const std::string &text) override { return nullptr; }
@@ -125,6 +127,7 @@ class tts_voice {
 	sound_queue fade_queue;
 	std::atomic_flag speaking;
 	voice_info *get_voice_info(int voice_index);
+	bool rebuild_voice_list(); // Rebuilds voices from the engines' current lists without asking them to re-query.
 	void *speak_to_pcm(const std::string &text, tts_audio_data** datablock); // Returns pointer to trimmed sample.
 	bool schedule(soundptr &s, bool interrupt);
 	void clear();

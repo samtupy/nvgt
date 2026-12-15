@@ -24,6 +24,7 @@ public:
 	sapi5_engine();
 	virtual ~sapi5_engine();
 	virtual bool is_available() override;
+	virtual bool refresh() override;
 	virtual tts_pcm_generation_state get_pcm_generation_state() override;
 	virtual tts_audio_data* speak_to_pcm(const std::string &text) override;
 	virtual float get_rate() override;

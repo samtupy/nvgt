@@ -150,7 +150,7 @@ tts_voice::tts_voice(const string &engine_list) : RefCount(1), current_voice_ind
 		shared_ptr<tts_engine> engine = tts_create_engine(name);
 		if (engine) engines.push_back(engine);
 	}
-	refresh();
+	rebuild_voice_list(); // Engines enumerate their voices when created, so they don't need a refresh here.
 }
 void tts_voice::AddRef() { asAtomicInc(RefCount); }
 void tts_voice::Release() { if (asAtomicDec(RefCount) < 1) delete this; }
@@ -325,6 +325,11 @@ bool tts_voice::get_speaking() {
 	else return voice->engine->is_speaking();
 }
 bool tts_voice::refresh() {
+	// Engines re-query their voices only here, so that voice indices stay stable between explicit refreshes. The current voice is reselected by name afterward, or replaced if it has gone.
+	for (auto &engine : engines) engine->refresh();
+	return rebuild_voice_list();
+}
+bool tts_voice::rebuild_voice_list() {
 	string old_voice_name;
 	tts_engine* old_engine;
 	bool had_voice = false;
@@ -342,20 +347,35 @@ bool tts_voice::refresh() {
 			if (current_language.empty() || lang == current_language) voices.emplace_back(voice_info{engine.get(), i, engine->get_voice_name(i), lang});
 		}
 	}
-	if (had_voice && !voices.empty()) {
+	if (voices.empty()) {
+		current_voice_index = -1;
+		return false;
+	}
+	// Keep the previously selected voice if it is still in the list.
+	if (had_voice) {
 		for (size_t i = 0; i < voices.size(); i++) {
 			if (voices[i].engine != old_engine || voices[i].name != old_voice_name) continue;
 			current_voice_index = i;
 			return true;
 		}
-	} else if (!voices.empty()) {
-		tts_engine* engine = engines.size() > 1 && engines[0]->get_engine_name() == "fallback"? &*engines[1] : &*engines[0]; // Avoid selecting the fallback engine at all costs, yet it's better than nothing.
-		int engine_voice_index = engine->get_current_voice();
-		for (current_voice_index = 0; engine_voice_index > -1 && current_voice_index < voices.size(); current_voice_index++) {
-			if (voices[current_voice_index].engine == engine && voices[current_voice_index].engine_voice_index == engine_voice_index) break;
-		}
 	}
-	return !voices.empty();
+	// Otherwise, or if it has gone (uninstalled, or excluded by the language filter), use the voice the native engine is actually set to so that the two agree.
+	tts_engine* engine = engines.size() > 1 && engines[0]->get_engine_name() == "fallback"? &*engines[1] : &*engines[0]; // Avoid selecting the fallback engine at all costs, yet it's better than nothing.
+	int engine_voice_index = engine->get_current_voice();
+	for (size_t i = 0; engine_voice_index > -1 && i < voices.size(); i++) {
+		if (voices[i].engine != engine || voices[i].engine_voice_index != engine_voice_index) continue;
+		current_voice_index = i;
+		return true;
+	}
+	// The engine's voice isn't in the list either, so select the first voice that isn't the fallback one and switch its engine to it, keeping NVGT and the engine in sync.
+	current_voice_index = 0;
+	for (size_t i = 0; i < voices.size(); i++) {
+		if (voices[i].engine->get_engine_name() == "fallback") continue;
+		current_voice_index = i;
+		break;
+	}
+	voices[current_voice_index].engine->set_voice(voices[current_voice_index].engine_voice_index);
+	return true;
 }
 bool tts_voice::stop() {
 	voice_info *voice = get_voice_info(current_voice_index);
@@ -381,7 +401,7 @@ string tts_voice::get_voice_language(int index) {
 }
 bool tts_voice::set_language(const string& language) {
 	current_language = language;
-	refresh();
+	rebuild_voice_list();
 	return !voices.empty();
 }
 string tts_voice::get_language() { return current_language; }
