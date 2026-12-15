@@ -361,6 +361,38 @@ bool MouseReleased(unsigned char button) {
 bool mouse_up(unsigned char button) {
 	return !mouse_down(button);
 }
+static CScriptArray* create_button_array() {
+	if (!key_code_array_type)
+		key_code_array_type = asGetActiveContext()->GetEngine()->GetTypeInfoByDecl("array<int>");
+	return CScriptArray::Create(key_code_array_type);
+}
+CScriptArray* mouse_buttons_pressed() {
+	CScriptArray* array = create_button_array();
+	for (int i = 1; i < 32; i++) {
+		if (MousePressed(i))
+			array->InsertLast(&i);
+	}
+	return array;
+}
+CScriptArray* mouse_buttons_down() {
+	CScriptArray* array = create_button_array();
+	if (!g_KeysDown)
+		return array;
+	SDL_MouseButtonFlags state = SDL_GetMouseState(&g_MouseAbsX, &g_MouseAbsY);
+	for (int i = 1; i < 32; i++) {
+		if (state & SDL_BUTTON_MASK(i))
+			array->InsertLast(&i);
+	}
+	return array;
+}
+CScriptArray* mouse_buttons_released() {
+	CScriptArray* array = create_button_array();
+	for (int i = 1; i < 32; i++) {
+		if (MouseReleased(i))
+			array->InsertLast(&i);
+	}
+	return array;
+}
 void mouse_update() {
 	g_MouseX = g_MouseRelX;
 	g_MouseY = g_MouseRelY;
@@ -951,6 +983,9 @@ void RegisterInput(asIScriptEngine* engine) {
 	engine->RegisterGlobalFunction(_O("bool mouse_down(uint8 button)"), asFUNCTION(mouse_down), asCALL_CDECL);
 	engine->RegisterGlobalFunction(_O("bool mouse_released(uint8 button)"), asFUNCTION(MouseReleased), asCALL_CDECL);
 	engine->RegisterGlobalFunction(_O("bool mouse_up(uint8 button)"), asFUNCTION(mouse_up), asCALL_CDECL);
+	engine->RegisterGlobalFunction(_O("int[]@ mouse_buttons_pressed()"), asFUNCTION(mouse_buttons_pressed), asCALL_CDECL);
+	engine->RegisterGlobalFunction(_O("int[]@ mouse_buttons_down()"), asFUNCTION(mouse_buttons_down), asCALL_CDECL);
+	engine->RegisterGlobalFunction(_O("int[]@ mouse_buttons_released()"), asFUNCTION(mouse_buttons_released), asCALL_CDECL);
 	engine->RegisterGlobalFunction(_O("void mouse_update()"), asFUNCTION(mouse_update), asCALL_CDECL);
 	engine->RegisterGlobalFunction(_O("bool get_MOUSE_AVAILABLE() property"), asFUNCTION(SDL_HasMouse), asCALL_CDECL);
 	engine->RegisterGlobalFunction(_O("bool get_mouse_grab() property"), asFUNCTION(GetMouseGrab), asCALL_CDECL);

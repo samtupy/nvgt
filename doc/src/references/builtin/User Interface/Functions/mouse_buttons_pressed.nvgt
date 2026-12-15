@@ -1,0 +1,21 @@
+/**
+	Returns a handle to an array of mouse buttons that were just pressed.
+	int[]@ mouse_buttons_pressed();
+	## Returns:
+	int[]@: a handle to an array containing the mouse buttons that were just pressed.
+	## Remarks:
+	This is the mouse equivalent of keys_pressed(). Buttons are numbered like in mouse_pressed(): 1 is the left button, 2 the middle button, 3 the right button, and 4 and 5 are the extra side buttons.
+	Like mouse_pressed(), calling this function consumes the presses it returns, so a later call to mouse_pressed() for the same button will return false until the button is pressed again.
+*/
+
+// Example:
+void main() {
+	show_window("Example");
+	while (true) {
+		wait(5);
+		int[]@ buttons = mouse_buttons_pressed();
+		for (uint i = 0; i < buttons.length(); i++)
+			screen_reader_output("You just pressed mouse button " + buttons[i] + "!");
+		if (key_pressed(KEY_ESCAPE)) exit();
+	}
+}

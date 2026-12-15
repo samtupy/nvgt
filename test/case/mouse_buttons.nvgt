@@ -1,0 +1,10 @@
+// No real mouse input reaches the test runner, so this checks that the array functions exist, return valid handles and report nothing.
+void test_mouse_buttons() {
+	int[]@ pressed = mouse_buttons_pressed();
+	int[]@ down = mouse_buttons_down();
+	int[]@ released = mouse_buttons_released();
+	assert(pressed !is null and down !is null and released !is null);
+	assert(pressed.length() == 0);
+	assert(down.length() == 0);
+	assert(released.length() == 0);
+}
