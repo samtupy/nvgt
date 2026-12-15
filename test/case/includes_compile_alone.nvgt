@@ -1,0 +1,32 @@
+// Every include must compile when it is the only thing a script includes, so that none silently depends on another include the script happens to load first. logger.nvgt and int_to_byte.nvgt once needed bgt_compat.nvgt without including it.
+// The runner can't check this itself: it loads every test case into one module, so one case's includes hide another's missing ones. Each include is compiled by a separate nvgt process instead.
+const int test_includes_compile_alone_level = 3; // Starts nvgt once per include, a few seconds in all.
+void test_includes_compile_alone() {
+	if (SCRIPT_COMPILED) return; // Needs the nvgt executable.
+	// Includes that need a plugin get it, as a script using them would. legacy_sound_pool is left out: the legacy_sound plugin it needs currently fails to load next to the built-in sound system (name conflicts on sound_default_pack and sound_default_mixer).
+	dictionary needs_plugin = {{"db_props", "nvgt_sqlite"}};
+	dictionary skipped = {{"legacy_sound_pool", true}};
+	string include_dir = string(spec::path(SCRIPT_EXECUTABLE).make_parent()).replace("\\", "/", true);
+	if (!include_dir.ends_with("/")) include_dir += "/";
+	include_dir += "include";
+	string[]@ includes = find_files(include_dir + "/*.nvgt");
+	assert(includes.length() > 0, "no includes found in " + include_dir);
+	string dir = cwdir().replace("\\", "/", true);
+	if (!dir.ends_with("/")) dir += "/";
+	dir += "tmp/includes_alone";
+	directory_create(dir);
+	string script = dir + "/check.nvgt", failures;
+	for (uint i = 0; i < includes.length(); i++) {
+		string name = includes[i].substr(0, includes[i].length() - 5);
+		if (skipped.exists(name)) continue;
+		string head = "#include \"" + includes[i] + "\"\n";
+		if (needs_plugin.exists(name)) head = "#pragma plugin " + string(needs_plugin[name]) + "\n" + head;
+		file_put_contents(script, head + "void main() {}\n");
+		process@ p = run({SCRIPT_EXECUTABLE, script}, PROCESS_PIPE_STDOUT | PROCESS_STDERR_TO_STDOUT);
+		string output = p.read();
+		int code = p.wait();
+		if (code != 0) failures += includes[i] + " (exit code " + code + "):\n" + output + "\n";
+	}
+	directory_delete(dir);
+	assert(failures.empty(), "includes that don't compile on their own:\n" + failures);
+}
