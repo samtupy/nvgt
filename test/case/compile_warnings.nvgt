@@ -1,0 +1,17 @@
+// nvgt -w1 is documented to print warnings. It did when running a script, but compiling one with -c printed nothing, because warnings were only shown when the script started or when compiling failed.
+void test_compile_prints_warnings() {
+	if (SCRIPT_COMPILED) return; // Needs the nvgt executable and its stub.
+	string dir = cwdir().replace("\\", "/", true);
+	if (!dir.ends_with("/")) dir += "/";
+	dir += "tmp/compile_warnings";
+	directory_create(dir);
+	string script = dir + "/warns.nvgt";
+	assert(file_put_contents(script, "void main() {\n\tuint u = -1;\n}\n"));
+	process@ p = run({SCRIPT_EXECUTABLE, "-w1", "-c", script}, PROCESS_PIPE_STDOUT | PROCESS_STDERR_TO_STDOUT);
+	assert(@p != null and p.valid, "nvgt should start");
+	string output = p.read();
+	int code = p.wait();
+	directory_delete(dir);
+	assert(code == 0, "-w1 must not fail the build, exit code " + code + ", output: " + output);
+	assert(output.find("Implicit conversion changed sign of value") > -1, "-w1 -c should print the warning, got: " + output);
+}

@@ -328,6 +328,7 @@ protected:
 			ShowAngelscriptMessages();
 			return Application::EXIT_SOFTWARE;
 		}
+		if (mode == NVGT_COMPILE) ShowAngelscriptMessages(); // Running a script shows its warnings when it starts, but a successful compile never would, so -w1 printed nothing with -c.
 		return retcode;
 	}
 	#else
