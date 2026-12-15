@@ -1,0 +1,18 @@
+// The string form of run() must hand quoted arguments to the program as single arguments, without the quotes. The child is this same NVGT running a tiny script from a folder whose name has a space, which also checks that a quoted path reaches it intact.
+void test_run_string_arguments() {
+	if (SCRIPT_COMPILED) return; // Needs the nvgt executable to run the helper script.
+	string dir = cwdir().replace("\\", "/", true);
+	if (!dir.ends_with("/")) dir += "/";
+	dir += "tmp/run args";
+	directory_create(dir);
+	string helper = dir + "/echo.nvgt", output = dir + "/out.txt";
+	assert(file_put_contents(helper, "void main() {\n\tstring o;\n\tfor (uint i = 1; i < ARGS.length(); i++) o += \"[\" + ARGS[i] + \"]\";\n\tfile_put_contents(\"" + output + "\", o);\n}\n"));
+	file_delete(output);
+	bool launched = run(SCRIPT_EXECUTABLE, "\"" + helper + "\" one \"two words\" \"\" three", true, true);
+	string got = file_get_contents(output);
+	file_delete(output);
+	file_delete(helper);
+	directory_delete(dir);
+	assert(launched);
+	assert(got == "[one][two words][][three]", got);
+}
