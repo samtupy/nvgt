@@ -1,0 +1,6 @@
+// Creating a voice must never take the process down, whatever speech the system has. On Linux with libspeechd installed but no Speech Dispatcher to connect to, it used to crash inside spd_open2.
+void test_tts_voice_create() {
+	tts_voice v;
+	tts_voice@ h = tts_voice();
+	assert(@h != null);
+}
