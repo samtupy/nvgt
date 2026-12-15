@@ -243,12 +243,14 @@ void main() {
 	set_sound_global_hrtf(true);
 	build_map();
 	env.set_raycaster(world);
-	// Probes 1.5 meters above every floor of the map, at which the listener's reverb and the paths sound takes are baked. Baking traces many more rays and bounces than the simulation does at run time, which takes several seconds here, so a game would bake once and save the result with save_baked_data.
+	/* Probes 1.5 meters above every floor of the map, at which the listener's reverb and the paths sound takes are baked. Baking traces many more rays and bounces than the simulation does at run time, which takes several seconds here, so a game would bake once and save the result with save_baked_data.
 	screen_reader_speak("Baking.");
 	timer bake_time;
 	env.generate_probes(vector(-20, -20, -0.5), vector(40, 18, 4.2), 2, 1.5);
 	env.bake();
 	string baked_message = env.probe_count + " probes baked in " + round(bake_time.elapsed / 1000.0, 1) + " seconds. ";
+	screen_reader_speak(baked_message + "Sound environment test. You are in a concrete hall facing north. Arrows to move and turn.");
+	*/
 	@player = physics_character(world, 1.8, 0.3, vector(3, 3, 0.1));
 	@player_mixer = env.new_mixer();
 	mixer@ sonar_mixer = env.new_mixer();
@@ -258,7 +260,6 @@ void main() {
 	@mic_mixer = env.new_mixer();
 	mic_mixer.set_position_3d(mic_position.x, mic_position.y, mic_position.z);
 	reflections_on_level = env.reflections_level;
-	screen_reader_speak(baked_message + "Sound environment test. You are in a concrete hall facing north. Arrows to move and turn.");
 	timer frame_time, bump_time;
 	float physics_accumulator = 0, step_distance = 0, blocked_time = 0, step_remaining = 0;
 	vector step_direction;
