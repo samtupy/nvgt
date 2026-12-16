@@ -187,6 +187,7 @@ bool text_font::get_dpi(int& hdpi, int& vdpi) const {
 }
 
 graphic* text_font::get_glyph_image(unsigned int ch) const {
+	if (!_font) return nullptr;
 	TTF_ImageType image_type;
 	SDL_Surface* s = TTF_GetGlyphImage(_font, ch, &image_type);
 	return s ? new graphic(s) : nullptr;
@@ -201,15 +202,23 @@ bool text_font::get_kerning_size(unsigned int prev_ch, unsigned int ch, int& ker
 }
 
 bool text_font::get_string_size(const std::string& text, int& w, int& h) const {
+	w = h = 0;
+	if (!_font) return false; // SDL_ttf reads the font before checking it for null here, and in the size and wrapped functions below.
 	return TTF_GetStringSize(_font, text.c_str(), text.size(), &w, &h);
 }
 
 bool text_font::get_string_size_wrapped(const std::string& text, int wrap_width, int& w, int& h) const {
+	w = h = 0;
+	if (!_font) return false;
 	return TTF_GetStringSizeWrapped(_font, text.c_str(), text.size(), wrap_width, &w, &h);
 }
 
 bool text_font::measure_string(const std::string& text, int max_width, int& measured_width, int& measured_length) const {
 	size_t len = 0;
+	if (!_font) {
+		measured_width = measured_length = 0;
+		return false;
+	}
 	bool ok = TTF_MeasureString(_font, text.c_str(), text.size(), max_width, &measured_width, &len);
 	measured_length = (int)len;
 	return ok;
@@ -535,6 +544,7 @@ void RegisterGraphics(asIScriptEngine* engine) {
 	engine->RegisterObjectMethod("text_font", "bool add_fallback_font(text_font@+ font)", asMETHOD(text_font, add_fallback_font), asCALL_THISCALL);
 	engine->RegisterObjectMethod("text_font", "bool remove_fallback_font(text_font@+ font)", asMETHOD(text_font, remove_fallback_font), asCALL_THISCALL);
 	engine->RegisterObjectMethod("text_font", "void clear_fallback_fonts()", asMETHOD(text_font, clear_fallback_fonts), asCALL_THISCALL);
+	engine->RegisterObjectMethod("text_font", "bool get_is_valid() const property", asMETHOD(text_font, is_valid), asCALL_THISCALL);
 	engine->RegisterObjectMethod("text_font", "bool set_size(float ptsize)", asMETHOD(text_font, set_size), asCALL_THISCALL);
 	engine->RegisterObjectMethod("text_font", "float get_size() const property", asMETHOD(text_font, get_size), asCALL_THISCALL);
 	engine->RegisterObjectMethod("text_font", "bool set_size_dpi(float ptsize, int hdpi, int vdpi)", asMETHOD(text_font, set_size_dpi), asCALL_THISCALL);

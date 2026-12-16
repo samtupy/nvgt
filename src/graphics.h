@@ -84,6 +84,9 @@ public:
 	SDL_Texture* get_texture() const { return _texture; }
 };
 
+// SDL_ttf returns no surface when rendering fails, and the functions that create graphics return null rather than an invalid graphic.
+inline graphic* graphic_or_null(SDL_Surface* s) { return s ? new graphic(s) : nullptr; }
+
 class text_font {
 	TTF_Font* _font;
 	std::vector<text_font*> _fallback_fonts;
@@ -129,18 +132,18 @@ public:
 	unsigned int get_script() const { return TTF_GetFontScript(_font); }
 	bool set_language(const std::string& language_bcp47) { return TTF_SetFontLanguage(_font, language_bcp47.c_str()); }
 	bool has_glyph(unsigned int codepoint) { return TTF_FontHasGlyph(_font, codepoint); }
-	graphic* render_text_solid(const std::string& text, unsigned int r, unsigned int g, unsigned int b) { return new graphic(TTF_RenderText_Solid(_font, text.c_str(), text.size(), to_sdl_color(r, g, b))); }
-	graphic* render_text_solid_wrapped(const std::string& text, int wrap_width, unsigned int r, unsigned int g, unsigned int b) { return new graphic(TTF_RenderText_Solid_Wrapped(_font, text.c_str(), text.size(), to_sdl_color(r, g, b), wrap_width)); }
-	graphic* render_text_blended(const std::string& text, unsigned int r, unsigned int g, unsigned int b) { return new graphic(TTF_RenderText_Blended(_font, text.c_str(), text.size(), to_sdl_color(r, g, b))); }
-	graphic* render_text_blended_wrapped(const std::string& text, int wrap_width, unsigned int r, unsigned int g, unsigned int b) { return new graphic(TTF_RenderText_Blended_Wrapped(_font, text.c_str(), text.size(), to_sdl_color(r, g, b), wrap_width)); }
-	graphic* render_text_shaded(const std::string& text, unsigned int fg_r, unsigned int fg_g, unsigned int fg_b, unsigned int bg_r, unsigned int bg_g, unsigned int bg_b) { return new graphic(TTF_RenderText_Shaded(_font, text.c_str(), text.size(), to_sdl_color(fg_r, fg_g, fg_b), to_sdl_color(bg_r, bg_g, bg_b))); }
-	graphic* render_text_shaded_wrapped(const std::string& text, int wrap_width, unsigned int fg_r, unsigned int fg_g, unsigned int fg_b, unsigned int bg_r, unsigned int bg_g, unsigned int bg_b) { return new graphic(TTF_RenderText_Shaded_Wrapped(_font, text.c_str(), text.size(), to_sdl_color(fg_r, fg_g, fg_b), to_sdl_color(bg_r, bg_g, bg_b), wrap_width)); }
-	graphic* render_text_lcd(const std::string& text, unsigned int fg_r, unsigned int fg_g, unsigned int fg_b, unsigned int bg_r, unsigned int bg_g, unsigned int bg_b) { return new graphic(TTF_RenderText_LCD(_font, text.c_str(), text.size(), to_sdl_color(fg_r, fg_g, fg_b), to_sdl_color(bg_r, bg_g, bg_b))); }
-	graphic* render_text_lcd_wrapped(const std::string& text, int wrap_width, unsigned int fg_r, unsigned int fg_g, unsigned int fg_b, unsigned int bg_r, unsigned int bg_g, unsigned int bg_b) { return new graphic(TTF_RenderText_LCD_Wrapped(_font, text.c_str(), text.size(), to_sdl_color(fg_r, fg_g, fg_b), to_sdl_color(bg_r, bg_g, bg_b), wrap_width)); }
-	graphic* render_glyph_solid(unsigned int ch, unsigned int r, unsigned int g, unsigned int b) { return new graphic(TTF_RenderGlyph_Solid(_font, ch, to_sdl_color(r, g, b))); }
-	graphic* render_glyph_blended(unsigned int ch, unsigned int r, unsigned int g, unsigned int b) { return new graphic(TTF_RenderGlyph_Blended(_font, ch, to_sdl_color(r, g, b))); }
-	graphic* render_glyph_shaded(unsigned int ch, unsigned int fg_r, unsigned int fg_g, unsigned int fg_b, unsigned int bg_r, unsigned int bg_g, unsigned int bg_b) { return new graphic(TTF_RenderGlyph_Shaded(_font, ch, to_sdl_color(fg_r, fg_g, fg_b), to_sdl_color(bg_r, bg_g, bg_b))); }
-	graphic* render_glyph_lcd(unsigned int ch, unsigned int fg_r, unsigned int fg_g, unsigned int fg_b, unsigned int bg_r, unsigned int bg_g, unsigned int bg_b) { return new graphic(TTF_RenderGlyph_LCD(_font, ch, to_sdl_color(fg_r, fg_g, fg_b), to_sdl_color(bg_r, bg_g, bg_b))); }
+	graphic* render_text_solid(const std::string& text, unsigned int r, unsigned int g, unsigned int b) { return _font ? graphic_or_null(TTF_RenderText_Solid(_font, text.c_str(), text.size(), to_sdl_color(r, g, b))) : nullptr; }
+	graphic* render_text_solid_wrapped(const std::string& text, int wrap_width, unsigned int r, unsigned int g, unsigned int b) { return _font ? graphic_or_null(TTF_RenderText_Solid_Wrapped(_font, text.c_str(), text.size(), to_sdl_color(r, g, b), wrap_width)) : nullptr; }
+	graphic* render_text_blended(const std::string& text, unsigned int r, unsigned int g, unsigned int b) { return _font ? graphic_or_null(TTF_RenderText_Blended(_font, text.c_str(), text.size(), to_sdl_color(r, g, b))) : nullptr; }
+	graphic* render_text_blended_wrapped(const std::string& text, int wrap_width, unsigned int r, unsigned int g, unsigned int b) { return _font ? graphic_or_null(TTF_RenderText_Blended_Wrapped(_font, text.c_str(), text.size(), to_sdl_color(r, g, b), wrap_width)) : nullptr; }
+	graphic* render_text_shaded(const std::string& text, unsigned int fg_r, unsigned int fg_g, unsigned int fg_b, unsigned int bg_r, unsigned int bg_g, unsigned int bg_b) { return _font ? graphic_or_null(TTF_RenderText_Shaded(_font, text.c_str(), text.size(), to_sdl_color(fg_r, fg_g, fg_b), to_sdl_color(bg_r, bg_g, bg_b))) : nullptr; }
+	graphic* render_text_shaded_wrapped(const std::string& text, int wrap_width, unsigned int fg_r, unsigned int fg_g, unsigned int fg_b, unsigned int bg_r, unsigned int bg_g, unsigned int bg_b) { return _font ? graphic_or_null(TTF_RenderText_Shaded_Wrapped(_font, text.c_str(), text.size(), to_sdl_color(fg_r, fg_g, fg_b), to_sdl_color(bg_r, bg_g, bg_b), wrap_width)) : nullptr; }
+	graphic* render_text_lcd(const std::string& text, unsigned int fg_r, unsigned int fg_g, unsigned int fg_b, unsigned int bg_r, unsigned int bg_g, unsigned int bg_b) { return _font ? graphic_or_null(TTF_RenderText_LCD(_font, text.c_str(), text.size(), to_sdl_color(fg_r, fg_g, fg_b), to_sdl_color(bg_r, bg_g, bg_b))) : nullptr; }
+	graphic* render_text_lcd_wrapped(const std::string& text, int wrap_width, unsigned int fg_r, unsigned int fg_g, unsigned int fg_b, unsigned int bg_r, unsigned int bg_g, unsigned int bg_b) { return _font ? graphic_or_null(TTF_RenderText_LCD_Wrapped(_font, text.c_str(), text.size(), to_sdl_color(fg_r, fg_g, fg_b), to_sdl_color(bg_r, bg_g, bg_b), wrap_width)) : nullptr; }
+	graphic* render_glyph_solid(unsigned int ch, unsigned int r, unsigned int g, unsigned int b) { return _font ? graphic_or_null(TTF_RenderGlyph_Solid(_font, ch, to_sdl_color(r, g, b))) : nullptr; }
+	graphic* render_glyph_blended(unsigned int ch, unsigned int r, unsigned int g, unsigned int b) { return _font ? graphic_or_null(TTF_RenderGlyph_Blended(_font, ch, to_sdl_color(r, g, b))) : nullptr; }
+	graphic* render_glyph_shaded(unsigned int ch, unsigned int fg_r, unsigned int fg_g, unsigned int fg_b, unsigned int bg_r, unsigned int bg_g, unsigned int bg_b) { return _font ? graphic_or_null(TTF_RenderGlyph_Shaded(_font, ch, to_sdl_color(fg_r, fg_g, fg_b), to_sdl_color(bg_r, bg_g, bg_b))) : nullptr; }
+	graphic* render_glyph_lcd(unsigned int ch, unsigned int fg_r, unsigned int fg_g, unsigned int fg_b, unsigned int bg_r, unsigned int bg_g, unsigned int bg_b) { return _font ? graphic_or_null(TTF_RenderGlyph_LCD(_font, ch, to_sdl_color(fg_r, fg_g, fg_b), to_sdl_color(bg_r, bg_g, bg_b))) : nullptr; }
 	graphic* get_glyph_image(unsigned int ch) const;
 	bool get_glyph_metrics(unsigned int ch, int& minx, int& maxx, int& miny, int& maxy, int& advance) const;
 	bool get_kerning_size(unsigned int prev_ch, unsigned int ch, int& kerning) const;
