@@ -1,0 +1,40 @@
+// AI-assisted manual stress test. Run from test/ with an audio device.
+// Keep a continuous signal in the graph and count silent blocks while
+// repeatedly attaching and detaching a second sound that never plays.
+int blocks = 0, silent = 0;
+bool measuring = false;
+void inspect_block(audio_engine@ engine, memory_buffer<float>& samples, uint64 frames) {
+	bool signal = false;
+	for (uint i = 0; i < samples.size; i++) {
+		if (samples[i] != 0) signal = true;
+		samples[i] = 0; // Keep the test inaudible.
+	}
+	if (measuring and frames > 0) {
+		blocks++;
+		if (!signal) silent++;
+	}
+}
+
+void main() {
+	float[] data(48000);
+	for (uint i = 0; i < data.length(); i++) data[i] = (i % 48 < 24 ? 0.01 : -0.01);
+	sound reference, transient, cached;
+	// Keep the decoded resource alive so disk and decoder speed do not throttle the loop.
+	if (!cached.load("../data/audio/sonar.ogg")) throw("Cannot load sonar.ogg");
+	while (!cached.load_complete) wait(1);
+	if (!reference.load_pcm(data, 48000, 1)) throw("Cannot load the reference signal");
+	while (!reference.load_complete) wait(1);
+	@sound_default_engine.processing_callback = inspect_block;
+	if (!reference.play_looped()) throw("Cannot play the reference signal");
+	wait(200);
+	measuring = true;
+	timer elapsed;
+	while (elapsed.elapsed < 8000) {
+		if (!transient.load("../data/audio/sonar.ogg")) throw("Cannot load sonar.ogg");
+		transient.close();
+	}
+	measuring = false;
+	reference.close();
+	@sound_default_engine.processing_callback = null;
+	println("Silent blocks: " + silent + " of " + blocks);
+}

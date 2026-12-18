@@ -1,0 +1,48 @@
+--- a/miniaudio.h
++++ b/miniaudio.h
+@@ -74276,4 +74276,14 @@
+     ma_node_output_bus_set_is_attached(pOutputBus, MA_FALSE);
+ 
++    /* Readers already visiting this bus need its next link. Leave it
++       in the list (skipped by new readers) until they have advanced. Keep
++       the original post-unlink wait for traversals that skip this bus. */
++    while (ma_node_input_bus_get_next_counter(pInputBus) > 0) {
++        ma_yield();
++    }
++    while (ma_atomic_load_32(&pOutputBus->refCount) > 0) {
++        ma_yield();
++    }
++
+     /*
+     We cannot use the output bus lock here since it'll be getting used at a higher level, but we do
+@@ -74302,11 +74312,4 @@
+     ma_node_input_bus_unlock(pInputBus);
+ 
+-    /* At this point the output bus is detached and the linked list is completely unaware of it. Reset some data for safety. */
+-    ma_atomic_exchange_ptr(&pOutputBus->pNext, NULL);   /* Using atomic exchanges here, mainly for the benefit of analysis tools which don't always recognize spinlocks. */
+-    ma_atomic_exchange_ptr(&pOutputBus->pPrev, NULL);   /* As above. */
+-    pOutputBus->pInputNode             = NULL;
+-    pOutputBus->inputNodeInputBusIndex = 0;
+-
+-
+     /*
+     For thread-safety reasons, we don't want to be returning from this straight away. We need to
+@@ -74332,4 +74335,11 @@
+     }
+ 
++    /* At this point the output bus is detached and the linked list is completely unaware of it. Reset some data for safety. */
++    ma_atomic_exchange_ptr(&pOutputBus->pNext, NULL);   /* Using atomic exchanges here, mainly for the benefit of analysis tools which don't always recognize spinlocks. */
++    ma_atomic_exchange_ptr(&pOutputBus->pPrev, NULL);   /* As above. */
++    pOutputBus->pInputNode             = NULL;
++    pOutputBus->inputNodeInputBusIndex = 0;
++
++
+     /*
+     At this point we're done detaching and we can be guaranteed that the audio thread is not going
+@@ -74363,5 +74373,5 @@
+         /* Detach from any existing attachment first if necessary. */
+         if (pOldInputNode != NULL) {
+-            ma_node_input_bus_detach__no_output_bus_lock(pInputBus, pOutputBus);
++            ma_node_input_bus_detach__no_output_bus_lock(&((ma_node_base*)pOldInputNode)->pInputBuses[pOutputBus->inputNodeInputBusIndex], pOutputBus);
+         }
+ 
