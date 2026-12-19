@@ -189,7 +189,8 @@ public:
 	}
 };
 
-process* run(const std::vector<std::string>& args, int flags, const std::string& workdir) {
+// windows_cmdline, when not empty, is handed to CreateProcess untouched instead of joining args (see the string form of run below). Other platforms ignore it.
+static process* run_process(const std::vector<std::string>& args, int flags, const std::string& workdir, const std::string& windows_cmdline) {
 	if (args.empty()) return nullptr;
 	// Expand convenience flags and auto-pipe stdout/stderr when no console is available (e.g. GUI subsystem on Windows, where DuplicateHandle on invalid stdio handles would otherwise cause CreateProcessWithProperties to fail).
 	if ((flags & PROCESS_CAPTURE) || !is_console_available()) flags |= PROCESS_PIPE_STDOUT | PROCESS_PIPE_STDERR;
@@ -200,6 +201,9 @@ process* run(const std::vector<std::string>& args, int flags, const std::string&
 	SDL_PropertiesID props = SDL_CreateProperties();
 	if (!props) return nullptr;
 	SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, argv.data());
+	#ifdef _WIN32
+	if (!windows_cmdline.empty()) SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_CMDLINE_STRING, windows_cmdline.c_str());
+	#endif
 	if (!workdir.empty()) SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, workdir.c_str());
 	if (flags & PROCESS_PIPE_STDIN) SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_APP);
 	if (flags & PROCESS_PIPE_STDOUT) SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
@@ -216,6 +220,9 @@ process* run(const std::vector<std::string>& args, int flags, const std::string&
 	if (flags & PROCESS_WAIT) result->wait();
 	return result;
 }
+process* run(const std::vector<std::string>& args, int flags, const std::string& workdir) {
+	return run_process(args, flags, workdir, "");
+}
 
 static process* run_script(CScriptArray* args, int flags = 0, const std::string& workdir = "") {
 	if (!args) return nullptr;
@@ -225,16 +232,46 @@ static process* run_script(CScriptArray* args, int flags = 0, const std::string&
 	return run(vargs, flags, workdir);
 }
 
+// Splits an argument string the way a POSIX shell splits words, without any expansion: whitespace separates arguments, single quotes keep everything literally, double quotes keep everything but a backslash before " or \, and outside quotes a backslash keeps the next character. "" and '' give an empty argument.
+static std::vector<std::string> split_command_line(const std::string& cmdline) {
+	std::vector<std::string> result;
+	std::string current;
+	bool in_word = false;
+	for (size_t i = 0; i < cmdline.size(); i++) {
+		char c = cmdline[i];
+		if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+			if (in_word) result.push_back(current);
+			current.clear();
+			in_word = false;
+			continue;
+		}
+		in_word = true;
+		if (c == '\'') {
+			while (++i < cmdline.size() && cmdline[i] != '\'') current += cmdline[i];
+		} else if (c == '"') {
+			while (++i < cmdline.size() && cmdline[i] != '"') {
+				if (cmdline[i] == '\\' && i + 1 < cmdline.size() && (cmdline[i + 1] == '"' || cmdline[i + 1] == '\\')) i++;
+				current += cmdline[i];
+			}
+		} else if (c == '\\' && i + 1 < cmdline.size()) current += cmdline[++i];
+		else current += c;
+	}
+	if (in_word) result.push_back(current);
+	return result;
+}
 bool run(const std::string& filename, const std::string& cmdline, bool wait_for_completion, bool background) {
 	std::vector<std::string> args;
 	args.push_back(filename);
-	if (!cmdline.empty()) {
-		std::istringstream iss(cmdline);
-		std::string token;
-		while (iss >> token) args.push_back(token);
-	}
+	std::string windows_cmdline;
+	#ifdef _WIN32
+	// On Windows a program receives one command line and parses it itself, so pass the arguments on exactly as written, as CreateProcess always received them here.
+	if (!cmdline.empty()) windows_cmdline = "\"" + filename + "\" " + cmdline;
+	#else
+	std::vector<std::string> split = split_command_line(cmdline);
+	args.insert(args.end(), split.begin(), split.end());
+	#endif
 	int flags = (wait_for_completion ? PROCESS_WAIT : 0) | (background ? PROCESS_BACKGROUND : 0);
-	Poco::AutoPtr<process> proc(run(args, flags, ""));
+	Poco::AutoPtr<process> proc(run_process(args, flags, "", windows_cmdline));
 	return proc != nullptr;
 }
 double tinyexpr(const std::string& expr) {
